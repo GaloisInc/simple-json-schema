@@ -43,7 +43,7 @@ jobs:
         key: ${{ env.CACHE_VERSION }}-cabal-${{ matrix.os }}-${{ matrix.ghc-version }}-${{ hashFiles(format('cabal.GHC-{0}.config', matrix.ghc-version)) }}-${{ github.sha }}
         restore-keys: |
           ${{ env.CACHE_VERSION }}-cabal-${{ matrix.os }}-${{ matrix.ghc-version }}-
-  
+
     - name: Build
       shell: bash
       run: scripts/build
@@ -67,5 +67,5 @@ jobs:
       with:
         files: bin/*
         fail_on_unmatched_files: true
-    
-        
+
+
