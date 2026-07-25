@@ -5,7 +5,7 @@ import Data.Text qualified as Text
 import Data.Text.Encoding.Error(UnicodeException)
 import Data.Map qualified as Map
 import Control.Exception
-import Control.Monad(when)
+import Control.Monad(when,unless,foldM)
 import SimpleGetOpt
 import System.Exit
 import System.IO
@@ -39,14 +39,17 @@ main =
       ([], Just e) ->
         case optValidate opts of
           [] -> putStrLn "Schema file is OK"
-          fs -> mapM_ validateFile fs
+          fs ->
+            do
+              good <- foldM validateFile True fs
+              unless good exitFailure
             where
             showErrors es =
               do
                 putStrLn "  [ERRORS]"
                 hPrint stderr (nest 2 (vcat es))
 
-            validateFile f =
+            validateFile ok f =
               do
                 putStr f
                 hFlush stdout
@@ -54,11 +57,11 @@ main =
                         then JS.parseFromFile f
                         else JSP.parseJSON f
                 case validateDecl ds e js of
-                  [] -> putStrLn "  [OK]"
-                  es  -> showErrors (map pp es)
+                  [] -> putStrLn "  [OK]" >> pure ok
+                  es  -> showErrors (map pp es) >> pure False
               `catches` [
-                Handler \(p :: ParseError)  -> showErrors [ pp p ],
-                Handler \(_ :: IOException) -> showErrors [ "Cannot read file" <+> text (show f) ]
+                Handler \(p :: ParseError)  -> showErrors [ pp p ] >> pure False,
+                Handler \(ex :: IOException) -> showErrors [ "Cannot read file" <+> text (show f), text (show ex) ] >> pure False
               ]
 
                  
